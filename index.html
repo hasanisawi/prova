@@ -42,14 +42,6 @@
     button:hover { background: rgba(255, 255, 255, 0.2); }
     button.active { background: #d4a359; color: #111; border-color: #d4a359; font-weight: 600; }
   </style>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://jsdelivr.net",
-        "three/addons/": "https://jsdelivr.net"
-      }
-    }
-  </script>
 </head>
 <body>
 
@@ -79,8 +71,8 @@
   <div id="canvas-container"></div>
 
   <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import * as THREE from 'https://esm.sh';
+    import { OrbitControls } from 'https://esm.sh';
 
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
