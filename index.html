@@ -71,8 +71,9 @@
   <div id="canvas-container"></div>
 
   <script type="module">
-    import * as THREE from 'https://esm.sh';
-    import { OrbitControls } from 'https://esm.sh';
+    const base = 'https://esm.sh';
+    const THREE = await import(base + 'three@0.160.0');
+    const { OrbitControls } = await import(base + 'three@0.160.0/examples/jsm/controls/OrbitControls.js');
 
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
@@ -137,8 +138,8 @@
 
     // Piano Terra
     addBox(8, 3.2, 7, 0, 1.6, 0, wallMat);
-    addBox(1.6, 2.2, 0.3, -1.8, 1.1, 3.45, darkMat); // Ingresso
-    addBox(1.4, 1.3, 0.3, 1.8, 1.7, 3.45, darkMat);  // Finestra PT
+    addBox(1.6, 2.2, 0.3, -1.8, 1.1, 3.45, darkMat);
+    addBox(1.4, 1.3, 0.3, 1.8, 1.7, 3.45, darkMat);
 
     // Solaio primo piano con sbalzo
     addBox(9.2, 0.35, 8.4, 0.2, 3.35, 0.4, slabMat);
