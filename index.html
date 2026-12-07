@@ -71,9 +71,10 @@
   <div id="canvas-container"></div>
 
   <script type="module">
-    const base = 'https://esm.sh';
-    const THREE = await import(base + 'three@0.160.0');
-    const { OrbitControls } = await import(base + 'three@0.160.0/examples/jsm/controls/OrbitControls.js');
+    const host = 'https://esm.sh';
+    const pkg = 'three@0.160.0';
+    const THREE = await import(host + '/' + pkg);
+    const { OrbitControls } = await import(host + '/' + pkg + '/examples/jsm/controls/OrbitControls.js');
 
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
