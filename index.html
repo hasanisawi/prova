@@ -1,20 +1,264 @@
+html
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Interactive 3D Spatial Reconstruction</title>
+  <title>Ricostruzione 3D Interattiva</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { overflow: hidden; font-family: system-ui, -apple-system, sans-serif; background: #1a1a1a; color: #fff; }
+    #canvas-container { width: 100vw; height: 100vh; display: block; }
+    
+    #ui-panel {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      background: rgba(20, 20, 24, 0.85);
+      backdrop-filter: blur(8px);
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      max-width: 280px;
+      z-index: 10;
+    }
+    h1 { font-size: 16px; font-weight: 600; margin-bottom: 4px; color: #f4d08a; }
+    p.subtitle { font-size: 12px; color: #bbb; margin-bottom: 14px; line-height: 1.4; }
+    
+    .control-group { margin-bottom: 12px; }
+    .control-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #999; margin-bottom: 6px; display: block; }
+    
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    button {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      flex: 1;
+    }
+    button:hover { background: rgba(255, 255, 255, 0.2); }
+    button.active { background: #d4a359; color: #111; border-color: #d4a359; font-weight: 600; }
+    
+    #instructions {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 20, 24, 0.75);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      color: #ddd;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com",
+        "three/addons/": "https://unpkg.com"
+      }
+    }
+  </script>
+</head>
+<body>
 
-  <!-- Open Graph Meta Tags per Facebook -->
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://github.io" />
-  <meta property="og:title" content="Interactive 3D Spatial Reconstruction" />
-  <meta property="og:description" content="Explore this 360° interactive 3D reconstruction of a vernacular concrete-block shelter and its hidden interior spaces." />
-  <meta property="og:image" content="https://github.io" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <!-- Twitter / X Card -->
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Interactive 3D Spatial Reconstruction" />
-  <meta name="twitter:description" content="Explore this 360° interactive 3D reconstruction of a vernacular concrete-block shelter." />
-  <meta name="twitter:image" content="https://github.io" />
+  <div id="ui-panel">
+    <h1>Ricostruzione 3D</h1>
+    <p class="subtitle">Studio volumetrico interattivo dell'edificio ricostruito</p>
+
+    <div class="control-group">
+      <span class="control-label">Illuminazione</span>
+      <div class="btn-row">
+        <button id="btn-day" class="active">Giorno</button>
+        <button id="btn-sunset">Tramonto</button>
+        <button id="btn-night">Notte</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <span class="control-label">Viste Rapide</span>
+      <div class="btn-row">
+        <button id="view-persp">Prospettiva</button>
+        <button id="view-front">Fronte</button>
+        <button id="view-top">Dall'alto</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="instructions">Trascina per ruotare • Scorri per zoomare • Tasto destro per spostare</div>
+  <div id="canvas-container"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdce6f2);
+    scene.fog = new THREE.Fog(0xdce6f2, 30, 90);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(16, 11, 18);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 4, 0);
+    controls.maxPolarAngle = Math.PI / 2 - 0.02;
+
+    // Luci
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+    scene.add(ambientLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff5e4, 1.4);
+    sunLight.position.set(18, 28, 14);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 70;
+    const d = 18;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    scene.add(sunLight);
+
+    // Materiali
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xe3cfa8, roughness: 0.85 });
+    const slabMat = new THREE.MeshStandardMaterial({ color: 0xcab288, roughness: 0.8 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x3b352e, roughness: 0.9 });
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0xc2b8a3, roughness: 0.95 });
+
+    // Terreno
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const building = new THREE.Group();
+
+    function addBox(w, h, d, x, y, z, mat) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      building.add(mesh);
+      return mesh;
+    }
+
+    // Piano Terra
+    addBox(8, 3.2, 7, 0, 1.6, 0, wallMat);
+    addBox(1.6, 2.2, 0.3, -1.8, 1.1, 3.45, darkMat); // Ingresso
+    addBox(1.4, 1.3, 0.3, 1.8, 1.7, 3.45, darkMat);  // Finestra PT
+
+    // Solaio primo piano con sbalzo
+    addBox(9.2, 0.35, 8.4, 0.2, 3.35, 0.4, slabMat);
+
+    // Primo Piano
+    addBox(8.6, 3.1, 7.8, 0.1, 5.05, 0.2, wallMat);
+    addBox(1.5, 1.4, 0.3, -2.0, 5.1, 4.05, darkMat);
+    addBox(1.5, 1.4, 0.3, 1.8, 5.1, 4.05, darkMat);
+    addBox(0.3, 1.4, 1.5, 4.35, 5.1, 0.5, darkMat);
+
+    // Solaio secondo piano con sbalzo
+    addBox(9.4, 0.35, 8.6, 0.2, 6.75, 0.4, slabMat);
+
+    // Secondo Piano
+    addBox(8.6, 3.0, 7.8, 0.1, 8.4, 0.2, wallMat);
+    addBox(1.5, 1.4, 0.3, -2.0, 8.4, 4.05, darkMat);
+    addBox(1.5, 1.4, 0.3, 1.8, 8.4, 4.05, darkMat);
+
+    // Copertura e parapetto
+    addBox(9.2, 0.35, 8.4, 0.2, 10.05, 0.4, slabMat);
+    addBox(9.2, 0.8, 0.3, 0.2, 10.6, 4.45, wallMat);
+    addBox(9.2, 0.8, 0.3, 0.2, 10.6, -3.65, wallMat);
+    addBox(0.3, 0.8, 8.4, -4.25, 10.6, 0.4, wallMat);
+    addBox(0.3, 0.8, 8.4, 4.65, 10.6, 0.4, wallMat);
+
+    // Muretto perimetrale
+    addBox(13, 1.2, 0.35, 0, 0.6, 6.5, wallMat);
+    addBox(0.35, 1.2, 12, -6.35, 0.6, 0.65, wallMat);
+    addBox(0.35, 1.2, 12, 6.35, 0.6, 0.65, wallMat);
+
+    scene.add(building);
+
+    // Controlli Illuminazione
+    const btnDay = document.getElementById('btn-day');
+    const btnSunset = document.getElementById('btn-sunset');
+    const btnNight = document.getElementById('btn-night');
+
+    function setLighting(mode) {
+      [btnDay, btnSunset, btnNight].forEach(b => b.classList.remove('active'));
+      if (mode === 'day') {
+        btnDay.classList.add('active');
+        scene.background.setHex(0xdce6f2);
+        scene.fog.color.setHex(0xdce6f2);
+        sunLight.color.setHex(0xfff5e4);
+        sunLight.intensity = 1.4;
+        sunLight.position.set(18, 28, 14);
+        ambientLight.intensity = 0.65;
+      } else if (mode === 'sunset') {
+        btnSunset.classList.add('active');
+        scene.background.setHex(0xf2b880);
+        scene.fog.color.setHex(0xf2b880);
+        sunLight.color.setHex(0xff8c42);
+        sunLight.intensity = 1.6;
+        sunLight.position.set(-22, 10, 16);
+        ambientLight.intensity = 0.5;
+      } else if (mode === 'night') {
+        btnNight.classList.add('active');
+        scene.background.setHex(0x131926);
+        scene.fog.color.setHex(0x131926);
+        sunLight.color.setHex(0x6b8cce);
+        sunLight.intensity = 0.45;
+        sunLight.position.set(-15, 22, -15);
+        ambientLight.intensity = 0.25;
+      }
+    }
+
+    btnDay.onclick = () => setLighting('day');
+    btnSunset.onclick = () => setLighting('sunset');
+    btnNight.onclick = () => setLighting('night');
+
+    // Controlli Viste
+    document.getElementById('view-persp').onclick = () => {
+      camera.position.set(16, 11, 18);
+      controls.target.set(0, 4, 0);
+    };
+    document.getElementById('view-front').onclick = () => {
+      camera.position.set(0, 5.5, 22);
+      controls.target.set(0, 5, 0);
+    };
+    document.getElementById('view-top').onclick = () => {
+      camera.position.set(0, 26, 4);
+      controls.target.set(0, 0, 0);
+    };
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
